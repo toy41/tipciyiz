@@ -1,8 +1,54 @@
 'use client'
 import Topbar from '@/components/layout/Topbar'
 import { Percent, BarChart2, Calendar, Timer } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { supabase } from '@/lib/supabase'
 
 export default function DashboardPage() {
+  // Veritabanından çekeceğimiz değerleri tutacak stateler
+  const [dogruSayisi, setDogruSayisi] = useState(0)
+  const [cozulenSoruSayisi, setCozulenSoruSayisi] = useState(0)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchIstatistikler = async () => {
+      try {
+        // Şu an giriş yapmış kullanıcıyı bul
+        const { data: { session } } = await supabase.auth.getSession()
+
+        if (session?.user) {
+          // Giriş yapan kullanıcının profil tablosundaki istatistiklerini çek
+          const { data, error } = await supabase
+            .from('profil')
+            .select('toplam_dogru, toplam_yanlis')
+            .eq('kullanici_id', session.user.id)
+            .single()
+
+          if (data) {
+            setDogruSayisi(data.toplam_dogru || 0)
+            setCozulenSoruSayisi((data.toplam_dogru || 0) + (data.toplam_yanlis || 0))
+          }
+        }
+      } catch (error) {
+        console.error("İstatistikler çekilirken hata:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchIstatistikler()
+  }, [])
+
+  // Gerçek zamanlı tarih göstermek için
+  const bugun = new Date().toLocaleDateString('tr-TR', { 
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+  })
+
+  // Yüzde hesaplama (Bölme hatasını önlemek için kontrol)
+  const dogruYuzdesi = cozulenSoruSayisi > 0 
+    ? ((dogruSayisi / cozulenSoruSayisi) * 100).toFixed(1) 
+    : "0.0"
+
   return (
     <>
       <Topbar title="Dashboard" />
@@ -15,8 +61,10 @@ export default function DashboardPage() {
               <Percent size={22} className="text-yellow-600" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-slate-800">0.0%</div>
-              <div className="text-sm text-slate-500">Toplam Doğru</div>
+              <div className="text-2xl font-bold text-slate-800">
+                {loading ? '...' : `${dogruYuzdesi}%`}
+              </div>
+              <div className="text-sm text-slate-500">Doğru Oranı</div>
             </div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-4">
@@ -24,8 +72,10 @@ export default function DashboardPage() {
               <BarChart2 size={22} className="text-blue-600" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-slate-800">0.6%</div>
-              <div className="text-sm text-slate-500">Soru Bankası Kullanımı</div>
+              <div className="text-2xl font-bold text-slate-800">
+                {loading ? '...' : cozulenSoruSayisi}
+              </div>
+              <div className="text-sm text-slate-500">Toplam Çözülen Soru</div>
             </div>
           </div>
         </div>
@@ -41,7 +91,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <div className="font-bold text-slate-800 text-sm">Çalışma Planı</div>
-                  <div className="text-xs text-slate-400">Bugün, Pazartesi 25 Mayıs 2026</div>
+                  <div className="text-xs text-slate-400">Bugün, {bugun}</div>
                 </div>
               </div>
               <button className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-1 hover:bg-blue-700 transition-colors">
@@ -96,4 +146,4 @@ export default function DashboardPage() {
       </div>
     </>
   )
-}
+} 

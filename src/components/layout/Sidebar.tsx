@@ -1,4 +1,6 @@
 'use client'
+import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabase'
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -66,6 +68,12 @@ const menuItems = [
 
 export default function Sidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+
+const handleLogout = async () => {
+  await supabase.auth.signOut()
+  router.push('/login') // Çıkış yapınca login ekranına at
+}
   const [openMenus, setOpenMenus] = useState<string[]>(['Qbanks'])
 
   const toggleMenu = (label: string) => {
@@ -131,7 +139,9 @@ export default function Sidebar() {
       </nav>
 
       <div className="p-2 border-t border-[#2a3a52]">
-        <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-red-400 hover:bg-sidebar-hover cursor-pointer transition-colors">
+        <div
+        onClick={handleLogout}
+        className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-red-400 hover:bg-sidebar-hover cursor-pointer transition-colors">
           <LogOut size={16} />
           Çıkış Yap
         </div>
