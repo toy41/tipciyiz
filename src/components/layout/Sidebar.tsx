@@ -74,7 +74,13 @@ const handleLogout = async () => {
   await supabase.auth.signOut()
   router.push('/login') // Çıkış yapınca login ekranına at
 }
-  const [openMenus, setOpenMenus] = useState<string[]>(['Qbanks'])
+  // Sayfa ilk yüklendiğinde, mevcut URL'yi (pathname) içeren menüyü bul ve onu açık başlat
+const [openMenus, setOpenMenus] = useState<string[]>(() => {
+  const activeMenu = menuItems.find(item => 
+    item.children?.some(child => pathname === child.href)
+  )
+  return activeMenu ? [activeMenu.label] : []
+})
 
   const toggleMenu = (label: string) => {
     setOpenMenus(prev =>
